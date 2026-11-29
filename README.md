@@ -10,14 +10,14 @@ A fotografia é corrigida por homografia e segmentada; seus contornos geram a ma
 | --- | --- |
 | Integrante 1 | Leonardo Felipe Roncolato |
 | Integrante 2 | Mickael Lopes Mendes |
-| Turma / instituição | A preencher |
-| Professor indicado no enunciado | Daniel Corrêa Da Silva |
+| CIC7020/C01 - Computação Gráfica e Processamento | PUC - Goiás|
+| Professor | Daniel Corrêa Da Silva |
 | Repositório | https://github.com/leoroncolato/pdi-digitalizador-3d |
-| Aplicação publicada | Pendente de publicação |
+| Aplicação publicada | https://leoroncolato.github.io/pdi-digitalizador-3d/ |
 | Vídeo de 3–5 minutos | [Demonstração legendada — 3min30s](docs/demonstracao.mp4) |
-| Entrega / apresentação | Datas ainda não definidas no enunciado |
+| Entrega / apresentação | 03/12/2026 |
 
-Equipe em dupla. Manter contribuições reais de ambos os integrantes no histórico Git. A demonstração legendada já foi gerada. A dupla deve revisar o vídeo e complementar com exemplos próprios; a publicação do site e a apresentação ainda precisam ser confirmadas.
+Equipe em dupla. A aplicação está publicada no GitHub Pages a partir do `npm run build`, pelo workflow `.github/workflows/deploy.yml`.
 
 ## Executar
 
