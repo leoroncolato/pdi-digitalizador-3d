@@ -253,6 +253,18 @@ $("#animate").onchange = (e) =>
   scene?.setOptions({ animate: e.target.checked });
 $("#wireframe").onchange = (e) =>
   scene?.setOptions({ wireframe: e.target.checked });
+$("#gpu-filter").onchange = (e) => {
+  const filter = e.target.value;
+  // O limiar só se aplica aos filtros Sobel e limiarização.
+  $("#gpu-threshold").disabled = filter === "off" || filter === "original";
+  scene?.setOptions({ gpuFilter: filter });
+};
+$("#gpu-threshold").oninput = (e) => {
+  $("#gpu-threshold-value").value = Number(e.target.value)
+    .toFixed(2)
+    .replace(".", ",");
+  scene?.setOptions({ gpuThreshold: Number(e.target.value) });
+};
 $("#reset-view").onclick = () => scene?.resetCamera();
 $("#export").onclick = () => {
   try {

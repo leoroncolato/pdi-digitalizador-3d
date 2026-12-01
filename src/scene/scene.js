@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { STLExporter } from "three/addons/exporters/STLExporter.js";
 import { animateDrawing, buildDrawing } from "./objects.js";
+import { createGpuFilter } from "./gpuFilter.js";
 
 /** Rendering runs independently of the slower CV / model inference pipeline. */
 export function createScene(container, { onFps } = {}) {
@@ -63,6 +64,9 @@ export function createScene(container, { onFps } = {}) {
   grid.material.opacity = 0.45;
   scene.add(grid);
 
+  const gpuFilter = createGpuFilter();
+  scene.add(gpuFilter.mesh);
+
   let drawing = null;
   let currentData = null;
   let disposed = false;
@@ -92,6 +96,7 @@ export function createScene(container, { onFps } = {}) {
       drawing.dispose();
     }
     drawing = buildDrawing({ ...data, depth: options.depth });
+    gpuFilter.setSource(data.textureCanvas);
     drawing.setWireframe(options.wireframe);
     scene.add(drawing.group);
   }
@@ -100,6 +105,10 @@ export function createScene(container, { onFps } = {}) {
     const depthChanged =
       next.depth !== undefined && next.depth !== options.depth;
     Object.assign(options, next);
+    gpuFilter.setOptions({
+      filter: next.gpuFilter,
+      threshold: next.gpuThreshold,
+    });
     if (depthChanged && currentData)
       update({ ...currentData, depth: options.depth });
     drawing?.setWireframe(options.wireframe);
@@ -161,6 +170,7 @@ export function createScene(container, { onFps } = {}) {
     observer.disconnect();
     controls.dispose();
     drawing?.dispose();
+    gpuFilter.dispose();
     groundGeometry.dispose();
     groundMaterial.dispose();
     grid.geometry.dispose();
