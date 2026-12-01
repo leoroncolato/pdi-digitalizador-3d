@@ -101,7 +101,7 @@ O PDI define os vértices das formas extrudadas; a imagem processada fornece a t
 | Morfologia | Fechamento morfológico | Unir pequenas falhas no traço; tamanho do kernel |
 | Análise de formas | `findContours` e `approxPolyDP` | Extrair e simplificar polígonos; área mínima e tolerância |
 
-Os parâmetros são acessíveis pela interface. O OpenCV é servido como asset local do pacote npm (`?url`), evitando a incompatibilidade do export Promise UMD com o empacotamento CommonJS. Ele só é utilizado depois de sua inicialização; objetos nativos temporários são liberados com `delete()`. O TensorFlow usa `tf.tidy()` e descarte explícito para tensores e modelos. As geometrias, materiais e texturas substituídos também precisam ser descartados no Three.js.
+Os parâmetros são acessíveis pela interface. O OpenCV é servido como asset local do pacote npm (`?url`), evitando a incompatibilidade do export Promise UMD com o empacotamento CommonJS. Ele só é utilizado depois de sua inicialização; objetos nativos temporários são liberados com `delete()`. O TensorFlow usa `tf.tidy()` e descarte explícito para tensores e modelos. As geometrias, materiais e texturas substituídos também precisam ser descartados no Three.js. Ao lado do FPS, a cena mostra a quantidade de tensores vivos (`tf.memory().numTensors`) e de geometrias e texturas na GPU (`renderer.info.memory`); esses números devem se manter estáveis durante o uso, o que evidencia a liberação correta de memória.
 
 ## Organização
 

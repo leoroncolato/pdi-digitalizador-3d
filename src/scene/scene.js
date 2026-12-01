@@ -170,5 +170,19 @@ export function createScene(container, { onFps } = {}) {
     renderer.domElement.remove();
   }
 
-  return { update, setOptions, resetCamera, exportSTL, resize, dispose };
+  /** Geometrias e texturas vivas na GPU: devem ficar estáveis se o dispose() estiver correto. */
+  function memory() {
+    const { geometries, textures } = renderer.info.memory;
+    return { geometries, textures };
+  }
+
+  return {
+    update,
+    setOptions,
+    resetCamera,
+    exportSTL,
+    resize,
+    dispose,
+    memory,
+  };
 }

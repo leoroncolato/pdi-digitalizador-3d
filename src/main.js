@@ -332,6 +332,11 @@ async function init() {
     scene = createScene($("#scene"), {
       onFps: (fps) => {
         $("#fps").textContent = `${Math.round(fps)} FPS`;
+        // Se a liberação de memória falhar, esses números crescem a cada processamento.
+        const gpu = scene?.memory();
+        $("#memory").textContent =
+          `${classifier.tensorCount} tensores` +
+          (gpu ? ` · ${gpu.geometries} geom · ${gpu.textures} tex` : "");
       },
     });
     await Promise.all([initOpenCV(), classifier.init()]);
