@@ -1,7 +1,11 @@
 import "./style.css";
 import { mountUI, icons, toast } from "./ui.js";
 import { Capture } from "./capture.js";
-import { initOpenCV, processImage } from "./vision/opencv.js";
+import {
+  benchmarkCpuSobel,
+  initOpenCV,
+  processImage,
+} from "./vision/opencv.js";
 import { DrawingClassifier } from "./vision/model.js";
 import { createScene } from "./scene/scene.js";
 import { drawSample, labels } from "./samples.js";
@@ -264,6 +268,36 @@ $("#gpu-threshold").oninput = (e) => {
     .toFixed(2)
     .replace(".", ",");
   scene?.setOptions({ gpuThreshold: Number(e.target.value) });
+};
+$("#benchmark").onclick = async () => {
+  if (!ready || !result) return;
+  const button = $("#benchmark");
+  button.disabled = true;
+  $("#benchmark-result").textContent = "Medindo…";
+  // Deixa o navegador desenhar o "Medindo…" antes do trabalho síncrono.
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  try {
+    const options = {
+      iterations: 50,
+      threshold: Number($("#gpu-threshold").value),
+    };
+    const image = result.correctedCanvas;
+    const cpu = benchmarkCpuSobel(image, options);
+    const gpu = scene.benchmarkGpu(image, options);
+    const fmt = (ms) => ms.toFixed(2).replace(".", ",");
+    const ratio = cpu / gpu;
+    $("#benchmark-result").textContent =
+      `Sobel ${image.width} × ${image.height}, média de ${options.iterations} execuções · ` +
+      `CPU (OpenCV.js): ${fmt(cpu)} ms · GPU (shader): ${fmt(gpu)} ms · ` +
+      (ratio >= 1
+        ? `GPU ${ratio.toFixed(1).replace(".", ",")}× mais rápida`
+        : `CPU ${(1 / ratio).toFixed(1).replace(".", ",")}× mais rápida`);
+  } catch (e) {
+    $("#benchmark-result").textContent = "";
+    toast(e.message, true);
+  } finally {
+    button.disabled = false;
+  }
 };
 $("#reset-view").onclick = () => scene?.resetCamera();
 $("#export").onclick = () => {

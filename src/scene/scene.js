@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { STLExporter } from "three/addons/exporters/STLExporter.js";
 import { animateDrawing, buildDrawing } from "./objects.js";
-import { createGpuFilter } from "./gpuFilter.js";
+import { benchmarkGpuSobel, createGpuFilter } from "./gpuFilter.js";
 
 /** Rendering runs independently of the slower CV / model inference pipeline. */
 export function createScene(container, { onFps } = {}) {
@@ -194,5 +194,7 @@ export function createScene(container, { onFps } = {}) {
     resize,
     dispose,
     memory,
+    benchmarkGpu: (canvas, options) =>
+      benchmarkGpuSobel(renderer, canvas, options),
   };
 }

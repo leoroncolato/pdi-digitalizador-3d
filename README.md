@@ -101,6 +101,30 @@ O PDI define os vértices das formas extrudadas; a imagem processada fornece a t
 | Morfologia | Fechamento morfológico | Unir pequenas falhas no traço; tamanho do kernel |
 | Análise de formas | `findContours` e `approxPolyDP` | Extrair e simplificar polígonos; área mínima e tolerância |
 
+### Filtro de PDI na GPU (shader próprio)
+
+Além do processamento em CPU com OpenCV.js, a cena tem um plano atrás do objeto que exibe a folha corrigida filtrada por um `ShaderMaterial` escrito pela equipe (`src/scene/gpuFilter.js`). O fragment shader roda em paralelo para cada pixel na GPU e oferece:
+
+- **Sobel:** calcula a luminância (pesos BT.601, os mesmos do `cvtColor`) na vizinhança 3 × 3, aplica os kernels Gx e Gy e usa a magnitude do gradiente para destacar as bordas;
+- **Limiarização:** limiar global sobre a luminância, gerando uma máscara no mesmo padrão da do OpenCV (traço branco, papel preto);
+- **Folha corrigida:** a imagem após a homografia, sem filtro.
+
+O filtro e o limiar são escolhidos no painel "Dê forma à ideia".
+
+#### Comparação de desempenho: CPU × GPU
+
+O botão **Comparar Sobel: CPU × GPU** executa o mesmo filtro sobre a folha corrigida (384 × 384) nas duas implementações e mostra o tempo médio de 50 execuções:
+
+- **CPU (`benchmarkCpuSobel` em `src/vision/opencv.js`):** `cvtColor` → `Sobel` em x e y (`CV_32F`, kernel 3 × 3) → `magnitude` → `threshold`;
+- **GPU (`benchmarkGpuSobel` em `src/scene/gpuFilter.js`):** o shader desenha fora da tela em um `WebGLRenderTarget`. Como a GPU é assíncrona, o tempo inclui a leitura final dos pixels (`readRenderTargetPixels`), que obriga o navegador a esperar todas as renderizações.
+
+Nas duas medições há uma execução de aquecimento fora do tempo: compilação do shader e envio da textura na GPU, leitura da imagem na CPU.
+
+| Máquina | CPU (OpenCV.js) | GPU (shader) | Ganho |
+| --- | --- | --- | --- |
+| Notebook de desenvolvimento (Chrome) | ≈ 1,2 ms | ≈ 0,1 ms | ≈ 11–17× |
+| Computador do laboratório | a medir | a medir | — |
+
 Os parâmetros são acessíveis pela interface. O OpenCV é servido como asset local do pacote npm (`?url`), evitando a incompatibilidade do export Promise UMD com o empacotamento CommonJS. Ele só é utilizado depois de sua inicialização; objetos nativos temporários são liberados com `delete()`. O TensorFlow usa `tf.tidy()` e descarte explícito para tensores e modelos. As geometrias, materiais e texturas substituídos também precisam ser descartados no Three.js. Ao lado do FPS, a cena mostra a quantidade de tensores vivos (`tf.memory().numTensors`) e de geometrias e texturas na GPU (`renderer.info.memory`); esses números devem se manter estáveis durante o uso, o que evidencia a liberação correta de memória.
 
 ## Organização

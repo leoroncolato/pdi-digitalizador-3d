@@ -93,6 +93,46 @@ function validateCorners(corners) {
   return points;
 }
 
+/**
+ * Mede o tempo médio do mesmo filtro do shader, mas na CPU com OpenCV.js:
+ * cinza → Sobel em x e y → magnitude do gradiente → limiar.
+ * A leitura da imagem fica fora da medição, como o envio da textura na GPU.
+ */
+export function benchmarkCpuSobel(
+  canvas,
+  { iterations = 50, threshold = 0.4 } = {},
+) {
+  if (!cv?.Mat) throw new Error("Aguarde a inicialização do OpenCV.");
+  const source = cv.imread(canvas);
+  const gray = new cv.Mat();
+  const gx = new cv.Mat();
+  const gy = new cv.Mat();
+  const magnitude = new cv.Mat();
+  const edges = new cv.Mat();
+  try {
+    const run = () => {
+      cv.cvtColor(source, gray, cv.COLOR_RGBA2GRAY);
+      // Mesmo kernel 3 × 3 do shader; CV_32F evita saturar gradientes negativos.
+      cv.Sobel(gray, gx, cv.CV_32F, 1, 0, 3);
+      cv.Sobel(gray, gy, cv.CV_32F, 0, 1, 3);
+      cv.magnitude(gx, gy, magnitude);
+      // No shader a luminância vai de 0 a 1; aqui vai de 0 a 255.
+      cv.threshold(magnitude, edges, threshold * 255, 255, cv.THRESH_BINARY);
+    };
+    run(); // aquecimento
+    const started = performance.now();
+    for (let i = 0; i < iterations; i++) run();
+    return (performance.now() - started) / iterations;
+  } finally {
+    source.delete();
+    gray.delete();
+    gx.delete();
+    gy.delete();
+    magnitude.delete();
+    edges.delete();
+  }
+}
+
 /** corners: normalized TL, TR, BR, BL. maskCanvas has white ink on black. */
 export function processImage(
   sourceCanvas,

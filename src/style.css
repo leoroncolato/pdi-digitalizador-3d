@@ -622,7 +622,8 @@ input[type="range"] {
   gap: 12px;
 }
 .two-fields label,
-details label {
+details label,
+.field-label {
   font-size: 9px;
   color: #7a8d77;
   display: block;
@@ -653,6 +654,13 @@ summary {
 }
 details label {
   margin-top: 12px;
+}
+.field-label {
+  margin: 14px 0 12px;
+}
+#benchmark-result {
+  display: block;
+  margin-top: 6px;
 }
 .pdi-preview {
   margin-top: 17px;

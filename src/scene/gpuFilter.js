@@ -45,9 +45,8 @@ void main() {
 }
 `;
 
-/** Plano atrás do objeto que mostra a folha corrigida filtrada por um shader próprio. */
-export function createGpuFilter() {
-  const material = new THREE.ShaderMaterial({
+function createFilterMaterial() {
+  return new THREE.ShaderMaterial({
     uniforms: {
       map: { value: null },
       texel: { value: new THREE.Vector2(1 / 384, 1 / 384) },
@@ -58,6 +57,56 @@ export function createGpuFilter() {
     fragmentShader,
     toneMapped: false,
   });
+}
+
+/**
+ * Mede o tempo médio do filtro Sobel no shader, desenhando fora da tela
+ * (render target) do mesmo tamanho da imagem.
+ * A GPU trabalha de forma assíncrona: só a leitura final dos pixels obriga o
+ * navegador a esperar todas as renderizações, então o tempo total inclui essa leitura.
+ */
+export function benchmarkGpuSobel(
+  renderer,
+  canvas,
+  { iterations = 50, threshold = 0.4 } = {},
+) {
+  const { width, height } = canvas;
+  const texture = new THREE.CanvasTexture(canvas);
+  const material = createFilterMaterial();
+  material.uniforms.map.value = texture;
+  material.uniforms.texel.value.set(1 / width, 1 / height);
+  material.uniforms.threshold.value = threshold;
+  const geometry = new THREE.PlaneGeometry(2, 2);
+  const quad = new THREE.Mesh(geometry, material);
+  const scene = new THREE.Scene();
+  scene.add(quad);
+  // Câmera ortográfica: o plano 2 × 2 cobre exatamente o render target.
+  const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  camera.position.z = 0.5;
+  const target = new THREE.WebGLRenderTarget(width, height);
+  const pixels = new Uint8Array(width * height * 4);
+  const previousTarget = renderer.getRenderTarget();
+  try {
+    renderer.setRenderTarget(target);
+    // Aquecimento: compila o shader e envia a textura para a GPU fora da medição.
+    renderer.render(scene, camera);
+    renderer.readRenderTargetPixels(target, 0, 0, width, height, pixels);
+    const started = performance.now();
+    for (let i = 0; i < iterations; i++) renderer.render(scene, camera);
+    renderer.readRenderTargetPixels(target, 0, 0, width, height, pixels);
+    return (performance.now() - started) / iterations;
+  } finally {
+    renderer.setRenderTarget(previousTarget);
+    target.dispose();
+    geometry.dispose();
+    material.dispose();
+    texture.dispose();
+  }
+}
+
+/** Plano atrás do objeto que mostra a folha corrigida filtrada por um shader próprio. */
+export function createGpuFilter() {
+  const material = createFilterMaterial();
   const geometry = new THREE.PlaneGeometry(DRAWING_SIZE, DRAWING_SIZE);
   const mesh = new THREE.Mesh(geometry, material);
   mesh.name = "filtro-gpu";
