@@ -97,7 +97,7 @@ O PDI define os vértices das formas extrudadas; a imagem processada fornece a t
 | Transformação geométrica | `getPerspectiveTransform` e `warpPerspective` | Retificar a folha com quatro cantos normalizados |
 | Conversão de cor | `cvtColor` para tons de cinza | Reduzir os canais usados na segmentação |
 | Suavização | `GaussianBlur` | Atenuar ruído antes da segmentação; tamanho do kernel |
-| Limiarização | `adaptiveThreshold` | Separar tinta e papel com limiares locais; janela e constante C |
+| Limiarização | `adaptiveThreshold` ou `threshold` com Otsu | Separar tinta e papel: limiares locais (janela e constante C) ou limiar global calculado por Otsu; método escolhido na interface |
 | Morfologia | Fechamento morfológico | Unir pequenas falhas no traço; tamanho do kernel |
 | Análise de formas | `findContours` e `approxPolyDP` | Extrair e simplificar polígonos; área mínima e tolerância |
 

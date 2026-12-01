@@ -174,17 +174,30 @@ export function processImage(
         cv.BORDER_DEFAULT,
       );
     const binary = keep(new cv.Mat());
-    cv.adaptiveThreshold(
-      smooth,
-      binary,
-      255,
-      cv.ADAPTIVE_THRESH_GAUSSIAN_C,
-      cv.THRESH_BINARY_INV,
-      odd(params.blockSize, 21),
-      Number.isFinite(Number(params.thresholdC))
-        ? Number(params.thresholdC)
-        : 8,
-    );
+    const method = params.method === "otsu" ? "otsu" : "adaptive";
+    let otsuThreshold = null;
+    if (method === "otsu") {
+      // Otsu escolhe um único limiar global que minimiza a variância intraclasse.
+      otsuThreshold = cv.threshold(
+        smooth,
+        binary,
+        0,
+        255,
+        cv.THRESH_BINARY_INV + cv.THRESH_OTSU,
+      );
+    } else {
+      cv.adaptiveThreshold(
+        smooth,
+        binary,
+        255,
+        cv.ADAPTIVE_THRESH_GAUSSIAN_C,
+        cv.THRESH_BINARY_INV,
+        odd(params.blockSize, 21),
+        Number.isFinite(Number(params.thresholdC))
+          ? Number(params.thresholdC)
+          : 8,
+      );
+    }
     const mask = keep(new cv.Mat());
     const morphSize = Math.max(
       1,
@@ -251,6 +264,8 @@ export function processImage(
         contourCount: polygons.length,
         rawContourCount: contours.size(),
         vertices: polygons.reduce((sum, polygon) => sum + polygon.length, 0),
+        method,
+        otsuThreshold,
         width: size,
         height: size,
       },

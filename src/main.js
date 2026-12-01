@@ -30,6 +30,7 @@ const params = {
   minArea: 100,
   epsilon: 2,
   resolution: 384,
+  method: "adaptive",
 };
 capture.draw(drawSample("casa"));
 function renderScores() {
@@ -90,7 +91,9 @@ async function processCurrent() {
     $("#contour-count").textContent =
       `${result.metrics.contourCount} contorno${result.metrics.contourCount === 1 ? "" : "s"} encontrado${result.metrics.contourCount === 1 ? "" : "s"}`;
     $("#processing-time").textContent =
-      `${result.metrics.processingMs.toFixed(0)} ms · OpenCV.js · 384 × 384`;
+      result.metrics.method === "otsu"
+        ? `${result.metrics.processingMs.toFixed(0)} ms · Otsu: limiar ${Math.round(result.metrics.otsuThreshold)}`
+        : `${result.metrics.processingMs.toFixed(0)} ms · OpenCV.js · 384 × 384`;
     $("#export").disabled = !result.polygons.length;
     if (!result.polygons.length && !capture.stream)
       toast(
@@ -234,6 +237,14 @@ for (const [id, key, output, suffix] of [
     scheduleProcess();
   });
 }
+$("#method").addEventListener("change", (e) => {
+  params.method = e.target.value;
+  // Otsu calcula o limiar sozinho: janela e constante C só valem na adaptativa.
+  const adaptive = params.method === "adaptive";
+  $("#threshold").disabled = !adaptive;
+  $("#block-size").disabled = !adaptive;
+  scheduleProcess();
+});
 $("#depth").oninput = (e) => {
   $("#depth-value").value = Number(e.target.value).toFixed(2).replace(".", ",");
   scene?.setOptions({ depth: Number(e.target.value) });
