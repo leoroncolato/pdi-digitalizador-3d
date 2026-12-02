@@ -1,7 +1,19 @@
 import * as tf from "@tensorflow/tfjs";
 
 export const LABELS = ["casa", "arvore", "carro"];
+export const MAX_CLASSES = 8;
 const SIDE = 24;
+
+/** "Bicicleta Azul" → "bicicleta-azul": chave estável, sem acentos nem espaços. */
+export function classKey(name) {
+  return String(name)
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+}
 
 /** Convert the OpenCV mask (white foreground) into centered, scale-normalized ink. */
 function features(canvas) {
@@ -53,17 +65,43 @@ function features(canvas) {
 
 export class DrawingClassifier {
   #examples = [];
+  #labels = [...LABELS];
+  #names = new Map([
+    ["casa", "casa"],
+    ["arvore", "árvore"],
+    ["carro", "carro"],
+  ]);
+  // Classes com que o modelo atual foi treinado: a saída softmax tem esse tamanho.
+  #modelLabels = [];
   #model = null;
   #trained = false;
   #busy = false;
 
   get counts() {
     return Object.fromEntries(
-      LABELS.map((label) => [
+      this.#labels.map((label) => [
         label,
         this.#examples.filter((example) => example.label === label).length,
       ]),
     );
+  }
+
+  get labels() {
+    return [...this.#labels];
+  }
+
+  /** Cria uma classe nova; o modelo só passa a reconhecê-la depois de treinar de novo. */
+  addLabel(name) {
+    const key = classKey(name);
+    if (!key) throw new Error("Digite um nome para a nova classe.");
+    if (this.#labels.includes(key))
+      throw new Error("Essa classe já existe.");
+    if (this.#labels.length >= MAX_CLASSES)
+      throw new Error(`Limite de ${MAX_CLASSES} classes atingido.`);
+    if (this.#busy) throw new Error("Aguarde o treinamento terminar.");
+    this.#labels.push(key);
+    this.#names.set(key, String(name).trim());
+    return key;
   }
 
   get trained() {
@@ -87,8 +125,8 @@ export class DrawingClassifier {
   }
 
   addExample(canvas, label) {
-    if (!LABELS.includes(label))
-      throw new Error("Escolha casa, árvore ou carro.");
+    if (!this.#labels.includes(label))
+      throw new Error("Escolha uma das classes existentes.");
     if (this.#busy) throw new Error("Aguarde o treinamento terminar.");
     if (this.#examples.length >= 600)
       throw new Error(
@@ -101,9 +139,13 @@ export class DrawingClassifier {
   /** onProgress receives { epoch, epochs, loss, accuracy }. Samples stay in this tab. */
   async train(onProgress = () => {}) {
     if (this.#busy) throw new Error("Um treinamento já está em andamento.");
-    if (Object.values(this.counts).some((count) => count < 3))
-      throw new Error("Adicione pelo menos três exemplos de cada classe.");
+    const missing = Object.entries(this.counts).filter(([, n]) => n < 3);
+    if (missing.length)
+      throw new Error(
+        `Adicione pelo menos três exemplos de cada classe. Faltam exemplos em: ${missing.map(([label]) => this.#names.get(label) ?? label).join(", ")}.`,
+      );
     this.#busy = true;
+    const labels = [...this.#labels];
     const epochs = 45;
     let inputs, targets, candidate;
     try {
@@ -114,10 +156,10 @@ export class DrawingClassifier {
       targets = tf.tidy(() =>
         tf.oneHot(
           tf.tensor1d(
-            this.#examples.map(({ label }) => LABELS.indexOf(label)),
+            this.#examples.map(({ label }) => labels.indexOf(label)),
             "int32",
           ),
-          LABELS.length,
+          labels.length,
         ),
       );
       candidate = tf.sequential({
@@ -128,7 +170,8 @@ export class DrawingClassifier {
             activation: "relu",
             kernelInitializer: "glorotUniform",
           }),
-          tf.layers.dense({ units: LABELS.length, activation: "softmax" }),
+          // Uma saída por classe: a camada cresce quando o usuário cria classes.
+          tf.layers.dense({ units: labels.length, activation: "softmax" }),
         ],
       });
       candidate.compile({
@@ -156,6 +199,7 @@ export class DrawingClassifier {
       this.#model?.optimizer?.dispose();
       this.#model?.dispose();
       this.#model = candidate;
+      this.#modelLabels = labels;
       candidate = null;
       this.#trained = true;
       return { counts: this.counts, epochs };
@@ -179,10 +223,10 @@ export class DrawingClassifier {
       const values = Array.from(await output.data());
       const winner = values.indexOf(Math.max(...values));
       return {
-        label: LABELS[winner],
+        label: this.#modelLabels[winner],
         confidence: values[winner],
         probabilities: Object.fromEntries(
-          LABELS.map((label, i) => [label, values[i]]),
+          this.#modelLabels.map((label, i) => [label, values[i]]),
         ),
       };
     } finally {
@@ -197,5 +241,7 @@ export class DrawingClassifier {
     this.#model = null;
     this.#trained = false;
     this.#examples = [];
+    this.#labels = [...LABELS];
+    this.#modelLabels = [];
   }
 }

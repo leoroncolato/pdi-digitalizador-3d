@@ -37,16 +37,39 @@ const params = {
   method: "adaptive",
 };
 capture.draw(drawSample("casa"));
+// Nome exibido de cada classe; as criadas pelo usuário entram aqui.
+const classNames = { ...labels };
+// O nome vem do usuário: escapar antes de colocar no HTML.
+const escapeHTML = (text) =>
+  String(text).replace(
+    /[&<>"']/g,
+    (c) =>
+      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[
+        c
+      ],
+  );
 function renderScores() {
-  $("#class-scores").innerHTML = Object.entries(labels)
-    .map(([key, label]) => {
+  $("#class-scores").innerHTML = classifier.labels
+    .map((key) => {
       const p = Math.round((prediction?.probabilities[key] || 0) * 100);
-      return `<div>${label}<span>${prediction?.label ? p + "%" : "—"}</span><b style="--score:${p}%"></b></div>`;
+      // Classe criada depois do último treino ainda não tem saída no modelo.
+      const known = prediction?.label && key in prediction.probabilities;
+      return `<div>${escapeHTML(classNames[key])}<span>${known ? p + "%" : "—"}</span><b style="--score:${known ? p : 0}%"></b></div>`;
     })
     .join("");
   $("#classification").innerHTML =
-    `<i data-lucide="sparkles"></i> ${prediction?.label ? `${labels[prediction.label]} · ${Math.round(prediction.confidence * 100)}%` : "IA aguardando treinamento"}`;
+    `<i data-lucide="sparkles"></i> ${prediction?.label ? `${escapeHTML(classNames[prediction.label])} · ${Math.round(prediction.confidence * 100)}%` : "IA aguardando treinamento"}`;
   icons();
+}
+function renderClassOptions() {
+  const select = $("#training-label");
+  const selected = select.value;
+  select.innerHTML = classifier.labels
+    .map(
+      (key) => `<option value="${key}">${escapeHTML(classNames[key])}</option>`,
+    )
+    .join("");
+  if (classifier.labels.includes(selected)) select.value = selected;
 }
 function drawCorners() {
   $("#corners").innerHTML = selectedCorners.length
@@ -115,9 +138,11 @@ function scheduleProcess() {
   timer = setTimeout(processCurrent, 120);
 }
 function updateCounts() {
-  const c = classifier.counts;
+  const counts = Object.entries(classifier.counts)
+    .map(([key, n]) => `${classNames[key]}: ${n}`)
+    .join(" · ");
   $("#training-status").textContent =
-    `${c.casa} casas · ${c.arvore} árvores · ${c.carro} carros. Exemplos nesta sessão; base inicial sintética.`;
+    `${counts}. Exemplos nesta sessão; base inicial sintética.`;
 }
 function stopCamera() {
   capture.stopCamera();
@@ -306,6 +331,24 @@ $("#export").onclick = () => {
     toast("Objeto exportado em STL.");
   } catch (e) {
     toast(e.message, true);
+  }
+};
+$("#new-class-form").onsubmit = (e) => {
+  e.preventDefault();
+  try {
+    const name = $("#new-class-name").value.trim().slice(0, 20);
+    const key = classifier.addLabel(name);
+    classNames[key] = name;
+    $("#new-class-name").value = "";
+    renderClassOptions();
+    $("#training-label").value = key;
+    renderScores();
+    updateCounts();
+    toast(
+      `Classe "${name}" criada. Carregue desenhos dela, clique em "+ Exemplo" pelo menos 3 vezes e treine o modelo de novo.`,
+    );
+  } catch (err) {
+    toast(err.message, true);
   }
 };
 $("#add-example").onclick = () => {

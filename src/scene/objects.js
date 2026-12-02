@@ -9,6 +9,19 @@ const CLASS_COLORS = {
   default: { front: "#b4f3d5", side: "#55bc99" },
 };
 
+/** Classes criadas pelo usuário ganham uma cor derivada do nome (sempre a mesma). */
+export function classColors(label) {
+  if (!label) return CLASS_COLORS.default;
+  if (CLASS_COLORS[label]) return CLASS_COLORS[label];
+  let hash = 0;
+  for (const char of label) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
+  const hue = hash % 360;
+  return {
+    front: `hsl(${hue}, 70%, 82%)`,
+    side: `hsl(${hue}, 45%, 52%)`,
+  };
+}
+
 /** UVs preserve the position of every contour within the original image. */
 const imageUVs = {
   generateTopUV(_geometry, vertices, a, b, c) {
@@ -57,7 +70,7 @@ export function buildDrawing({
 } = {}) {
   const group = new THREE.Group();
   group.name = "desenho-digitalizado";
-  const colors = CLASS_COLORS[label] || CLASS_COLORS.default;
+  const colors = classColors(label);
   const texture = drawingTexture(textureCanvas, colors.front);
   const front = new THREE.MeshStandardMaterial({
     color: texture ? "#ffffff" : colors.front,
@@ -137,6 +150,10 @@ export function animateDrawing(group, label, time, enabled) {
   } else if (label === "carro") {
     group.position.x = Math.sin(time * 0.8) * 0.32;
     group.rotation.y = Math.sin(time * 0.8) * 0.08;
+  } else if (label && label !== "casa" && label !== "default") {
+    // Classes criadas pelo usuário: giro lento para mostrar o volume extrudado.
+    group.rotation.y = Math.sin(time * 0.5) * 0.6;
+    group.position.y = Math.sin(time * 1.25) * 0.04;
   } else {
     group.position.y = Math.sin(time * 1.25) * 0.055;
     group.rotation.y = Math.sin(time * 0.6) * 0.075;
