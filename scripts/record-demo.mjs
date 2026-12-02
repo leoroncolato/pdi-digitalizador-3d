@@ -62,14 +62,12 @@ try {
     "Tudo acontece no navegador. Upload de imagem ou webcam; OpenCV.js transforma a imagem, TensorFlow.js classifica e Three.js extruda os contornos. Sem back-end.",
   );
   await hold(16);
-  await page.locator("#about").click();
+  await page.locator("#threshold").scrollIntoViewIfNeeded();
   await caption(
     "2 / Homografia e segmentação",
     "Na foto da folha, marcamos quatro cantos em ordem. warpPerspective retifica para 384 × 384. Depois: cinza, filtro gaussiano, limiarização adaptativa e fechamento morfológico.",
   );
   await hold(22);
-  await page.keyboard.press("Escape");
-  await page.locator("#threshold").scrollIntoViewIfNeeded();
   await page.locator("#threshold").fill("14");
   await page.locator("#threshold").dispatchEvent("input");
   await caption(

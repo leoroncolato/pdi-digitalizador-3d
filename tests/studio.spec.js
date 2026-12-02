@@ -34,9 +34,6 @@ test("estúdio: exemplos, upload, controles, exportação STL e layout móvel", 
   });
   await expect(page.locator("#source-tag")).toHaveText("SUA IMAGEM");
   await expect(page.locator("#paper-label")).toHaveText("carro.png");
-  await page.locator("#about").click();
-  await expect(page.locator("#about-dialog")).toBeVisible();
-  await page.keyboard.press("Escape");
   await page.setViewportSize({ width: 390, height: 844 });
   expect(
     await page.evaluate(
