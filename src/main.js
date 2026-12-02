@@ -385,7 +385,6 @@ $("#train").onclick = async () => {
     await processCurrent();
   }
 };
-$("#about").onclick = () => $("#about-dialog").showModal();
 $("#close-about").onclick = () => $("#about-dialog").close();
 $("#about-dialog").onclick = (e) => {
   if (e.target === $("#about-dialog")) {
@@ -428,9 +427,7 @@ async function init() {
           (gpu ? ` · ${gpu.geometries} geom · ${gpu.textures} tex` : "");
       },
     });
-    await Promise.all([initOpenCV(), classifier.init()]);
-    $("#engine-state").textContent = "OpenCV pronto · IA local";
-    for (let i = 0; i < 18; i++) {
+    await Promise.all([initOpenCV(), classifier.init()]);    for (let i = 0; i < 18; i++) {
       for (const label of Object.keys(labels)) {
         const sample = processImage(drawSample(label, i, 256), params);
         classifier.addExample(sample.maskCanvas, label);
@@ -463,9 +460,7 @@ async function init() {
       capture,
     };
     requestAnimationFrame(cameraLoop);
-  } catch (e) {
-    $("#engine-state").textContent = "Falha na inicialização";
-    $("#scene-loading").textContent = e.message;
+  } catch (e) {    $("#scene-loading").textContent = e.message;
     toast(e.message, true);
     console.error(e);
   }
